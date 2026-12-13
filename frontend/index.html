@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Local catalogue for physical books, comics and other media.">
+  <title>Biblioteca doméstica</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <h1 data-i18n="app.title">Biblioteca doméstica</h1>
+      <p data-i18n="app.subtitle">Qué tienes en casa, para no comprarlo dos veces.</p>
+    </div>
+    <div class="header-actions">
+      <button id="language-toggle" class="ghost small" type="button" data-i18n-aria-label="language.to_english" aria-label="Cambiar a inglés">EN</button>
+      <button id="add-item-button" class="primary" type="button">
+        <span aria-hidden="true">+</span>
+        <span data-i18n="actions.add_short">Añadir</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section class="filters" aria-label="Filtros">
+      <div class="filter-main">
+        <label class="search-field">
+          <span class="sr-only" data-i18n="filters.search">Buscar</span>
+          <input id="search-input" type="search" autocomplete="off" data-i18n-placeholder="filters.search_placeholder" placeholder="Buscar por título, autor, editorial, ISBN o etiqueta…">
+        </label>
+
+        <select id="format-filter" data-i18n-aria-label="filters.format" aria-label="Formato"></select>
+
+        <select id="completion-filter" data-i18n-aria-label="filters.completion" aria-label="¿Leído?"></select>
+
+        <details id="tag-filter-menu" class="tag-filter-menu">
+          <summary>
+            <span data-i18n="filters.tags">Etiquetas</span>
+            <span id="tag-filter-summary" class="badge hidden"></span>
+          </summary>
+          <div class="tag-filter-panel">
+            <input id="tag-filter-search" type="search" autocomplete="off" data-i18n-placeholder="filters.tags_search" placeholder="Filtrar etiquetas…">
+            <div id="tag-filter-options" class="tag-filter-options"></div>
+          </div>
+        </details>
+
+        <button id="clear-filters" class="ghost" type="button" data-i18n="filters.clear">Limpiar</button>
+      </div>
+
+      <div class="filter-meta">
+        <span id="result-count" aria-live="polite"></span>
+        <details class="column-picker">
+          <summary data-i18n="columns.title">Columnas</summary>
+          <div id="column-toggles" class="column-toggles"></div>
+        </details>
+      </div>
+    </section>
+
+    <div id="error-banner" class="error-banner hidden" role="alert"></div>
+
+    <section class="library" aria-live="polite">
+      <div class="table-wrap">
+        <table id="items-table">
+          <thead>
+            <tr id="items-head"></tr>
+          </thead>
+          <tbody id="items-body"></tbody>
+        </table>
+      </div>
+      <div id="cards" class="cards"></div>
+      <p id="empty-state" class="empty hidden" data-i18n="list.empty">No hay elementos registrados todavía.</p>
+    </section>
+  </main>
+
+  <dialog id="item-dialog" aria-labelledby="item-dialog-title">
+    <form id="item-form" novalidate>
+      <header class="dialog-header">
+        <h2 id="item-dialog-title" data-i18n="dialog.add_title">Registrar elemento</h2>
+        <button type="button" class="icon-button" data-close-dialog data-i18n-aria-label="actions.close" aria-label="Cerrar">×</button>
+      </header>
+
+      <div id="form-error" class="form-error hidden" role="alert"></div>
+
+      <div class="form-grid">
+        <label class="field field-wide">
+          <span data-i18n="fields.name">Nombre</span>
+          <input id="field-name" name="name" type="text" maxlength="300" required autocomplete="off" data-i18n-placeholder="placeholders.name" placeholder="Título del libro, cómic, manual…">
+          <span class="field-error" data-error-for="name"></span>
+        </label>
+
+        <label class="field">
+          <span data-i18n="fields.author">Autor</span>
+          <input id="field-author" name="author" type="text" maxlength="200" autocomplete="off" data-i18n-placeholder="placeholders.author" placeholder="Autor o autores">
+          <span class="field-error" data-error-for="author"></span>
+        </label>
+
+        <label class="field">
+          <span data-i18n="fields.editorial">Editorial</span>
+          <input id="field-editorial" name="editorial" type="text" maxlength="200" autocomplete="off" data-i18n-placeholder="placeholders.editorial" placeholder="Editorial o sello">
+          <span class="field-error" data-error-for="editorial"></span>
+        </label>
+
+        <label class="field">
+          <span data-i18n="fields.release_year">Año de publicación</span>
+          <input id="field-release-year" name="release_year" type="number" min="1000" max="2100" inputmode="numeric" data-i18n-placeholder="placeholders.release_year" placeholder="p. ej. 2021">
+          <span class="field-error" data-error-for="release_year"></span>
+        </label>
+
+        <label class="field">
+          <span data-i18n="fields.format">Formato</span>
+          <input id="field-format" name="format" type="text" list="format-options" maxlength="50" required autocomplete="off" data-i18n-placeholder="placeholders.format" placeholder="Escribe o elige un formato">
+          <datalist id="format-options"></datalist>
+          <small class="hint" data-i18n="format.create_hint">Si no existe, se creará un formato nuevo.</small>
+          <span class="field-error" data-error-for="format"></span>
+        </label>
+
+        <label class="field">
+          <span data-i18n="fields.completion">¿Leído?</span>
+          <select id="field-completion" name="completion" required></select>
+          <span class="field-error" data-error-for="completion"></span>
+        </label>
+
+        <label class="field">
+          <span data-i18n="fields.worth_revisiting">¿Volver a leer?</span>
+          <select id="field-worth-revisiting" name="worth_revisiting"></select>
+          <span class="field-error" data-error-for="worth_revisiting"></span>
+        </label>
+
+        <label class="field">
+          <span data-i18n="fields.got_from">Obtenido de</span>
+          <input id="field-got-from" name="got_from" type="text" list="got-from-options" maxlength="200" autocomplete="off" data-i18n-placeholder="placeholders.got_from" placeholder="¿Quién te lo dio?">
+          <datalist id="got-from-options"></datalist>
+          <span class="field-error" data-error-for="got_from"></span>
+        </label>
+
+        <label class="field">
+          <span data-i18n="fields.isbn">ISBN</span>
+          <input id="field-isbn" name="isbn" type="text" maxlength="20" autocomplete="off" data-i18n-placeholder="placeholders.isbn" placeholder="Opcional">
+          <span class="field-error" data-error-for="isbn"></span>
+        </label>
+
+        <div class="field field-wide">
+          <span id="tags-label" data-i18n="fields.tags">Etiquetas</span>
+          <div class="tag-field" aria-labelledby="tags-label">
+            <div id="selected-tags" class="chips"></div>
+            <div class="tag-entry">
+              <input id="tag-input" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="tag-suggestions" aria-autocomplete="list" data-i18n-placeholder="placeholders.tags" placeholder="Escribe una etiqueta y pulsa +">
+              <button id="tag-add" type="button" class="secondary" data-i18n-aria-label="tags.add" aria-label="Añadir etiqueta">+</button>
+            </div>
+            <div id="tag-suggestions" class="suggestions hidden" role="listbox" aria-label="Sugerencias"></div>
+            <div class="tag-meta">
+              <span id="tag-counter" class="hint"></span>
+              <span id="tag-error" class="field-error"></span>
+            </div>
+          </div>
+          <span class="field-error" data-error-for="tags"></span>
+        </div>
+      </div>
+
+      <footer class="dialog-footer">
+        <button type="button" class="ghost" data-close-dialog data-i18n="actions.cancel">Cancelar</button>
+        <button type="submit" id="save-button" class="primary" data-i18n="actions.save">Guardar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="duplicate-dialog" aria-labelledby="duplicate-title">
+    <header class="dialog-header">
+      <h2 id="duplicate-title" data-i18n="duplicate.title">Posible duplicado</h2>
+      <button type="button" class="icon-button" data-close-duplicate data-i18n-aria-label="actions.close" aria-label="Cerrar">×</button>
+    </header>
+    <p data-i18n="duplicate.message">Ya tienes algo parecido. Revísalo antes de guardar.</p>
+    <div id="duplicate-list" class="duplicate-list"></div>
+    <footer class="dialog-footer">
+      <button type="button" class="ghost" data-close-duplicate data-i18n="duplicate.keep_editing">Seguir editando</button>
+      <button type="button" id="save-anyway-button" class="danger" data-i18n="actions.save_anyway">Guardar de todas formas</button>
+    </footer>
+  </dialog>
+
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title">
+    <header class="dialog-header">
+      <h2 id="confirm-title" data-i18n="delete.title">Eliminar elemento</h2>
+      <button type="button" class="icon-button" data-close-confirm data-i18n-aria-label="actions.close" aria-label="Cerrar">×</button>
+    </header>
+    <p id="confirm-message"></p>
+    <footer class="dialog-footer">
+      <button type="button" class="ghost" data-close-confirm data-i18n="actions.cancel">Cancelar</button>
+      <button type="button" id="confirm-delete-button" class="danger" data-i18n="actions.confirm_delete">Sí, eliminar</button>
+    </footer>
+  </dialog>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <noscript>
+    <p class="noscript">Esta aplicación necesita JavaScript. / This app requires JavaScript.</p>
+  </noscript>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

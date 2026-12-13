@@ -1,0 +1,41 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local database (the library itself)
+data/library.db
+data/library.db-journal
+data/library.db-wal
+data/library.db-shm
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+
+# Personal source data: keep it on disk, never in git
+first_shelf_*.ods
+*.ods
+data/raw/*
+!data/raw/.gitkeep
+docs/private/
+
+# Secrets and local configuration
+.env
+.env.*
+*.pem
+*.key
+secrets.*
+config.local.*
+
+# Backups / scratch
+*.bak
+*.tmp
+*.log
+
+# OS / editor noise
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
